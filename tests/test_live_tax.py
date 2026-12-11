@@ -27,7 +27,7 @@ async def test_property_value(client):
 
 async def test_faq_search(client):
     data = await call(client, "tx_faq_search", {"query": "اظهارنامه"})
-    assert data["count"] > 0 and data["items"][0]["url"].startswith("https://tax.gov.ir/")
+    assert 0 < len(data["items"]) <= data["total"] and data["items"][0]["url"].startswith("https://tax.gov.ir/")
 
 
 async def test_regulations_search_and_text(client):

@@ -68,13 +68,15 @@ def _rial(v: str) -> int | str:
     return int(digits) if digits.isdigit() else v
 
 
-def parse_intacodes(page: str) -> list[dict]:
+def parse_intacodes(page: str, *, year: str = "") -> list[dict]:
     out = []
     for row in _ROW.findall(page):
         cells = []
         for c in _CELL.findall(row):
             t = _TITLE.search(c)  # long values are cut in the cell and complete in the title attribute
             cells.append(_text(t[1] if t else c))
+        if len(cells) == len(INTACODE_COLS) - 1:
+            cells.insert(INTACODE_COLS.index("year"), year)
         if len(cells) == len(INTACODE_COLS):
             row = dict(zip(INTACODE_COLS, cells, strict=True))
             for k in ("profit_ratio", "gross_profit_to_sales_ratio"):
@@ -149,7 +151,7 @@ async def tx_activity_codes(
         "ddlGroupOneForEditIntaCode": "0",
         "btnSearchIntaCode": "جستجو",
     }
-    rows = parse_intacodes((await http.request("POST", url, data=form)).text)
+    rows = parse_intacodes((await http.request("POST", url, data=form)).text, year=y)
     return {
         "year": int(y),
         "total": len(rows),

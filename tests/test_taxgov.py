@@ -36,16 +36,20 @@ def test_parse_geo():
     assert taxgov.parse_geo(fixture("geo_1402.html").decode())["rent_residential"] == 956_250
 
 
-async def test_activity_codes_posts_form_state_and_year(client, routes):
+@pytest.mark.parametrize("year, expected_year", [(None, 1404), (1403, 1403)])
+async def test_activity_codes_posts_form_state_and_year(client, routes, year, expected_year):
     page = fixture("intacode.html")
     routes[f"GET {INTA}"] = page
-    routes[f"POST {INTA}"] = page
-    r = await client.call_tool("tx_activity_codes", {"query": "گندم", "limit": 2})
+    routes[f"POST {INTA}"] = page if year is None else page.replace(b"<td style='text-align:center;'>1404</td>", b"")
+    r = await client.call_tool("tx_activity_codes", {"query": "گندم", "limit": 2, "year": year})
     d = r.structured_content
-    assert d["year"] == 1404 and d["total"] == 17 and len(d["items"]) == 2
+    assert d["year"] == expected_year and d["total"] == 17 and len(d["items"]) == 2
+    first = d["items"][0]
+    assert first["year"] == str(expected_year) and first["gross_profit_to_sales_ratio"] == 2.08
+    assert first["taxpayer_type"] == "حقیقی و حقوقی" and first["status"] == "فعال"
     sent = form(routes.calls[-1])
     assert sent["txtIntaCodeDescription"] == "گندم" and sent["txtIntaCode"] == ""
-    assert sent["ddlYearForIntaCode"] == "1404" and sent["ddlIntaCodeTejari"] == "1"
+    assert sent["ddlYearForIntaCode"] == str(expected_year) and sent["ddlIntaCodeTejari"] == "1"
     assert sent["__VIEWSTATE"] and sent["__EVENTVALIDATION"]
 
 
